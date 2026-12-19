@@ -6,7 +6,7 @@
 
 <p align="center">
   A font editor for macOS: from drawing each glyph to exporting a font ready to use.<br>
-  <b>English</b> · <a href="README.es.md">Español</a>
+  <b>English</b> · <a href="README.es.md">Español</a> · <a href="https://glyphcraft.vercel.app">How we made it</a>
 </p>
 
 ![GlyphCraft's drawing view: the glyph "a" being edited, with its points and Bézier handles, and a line of test text below](docs/editor-en.png)

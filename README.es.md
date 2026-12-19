@@ -6,7 +6,7 @@
 
 <p align="center">
   Editor de tipografías para macOS: desde dibujar cada letra hasta exportar la fuente lista para usar.<br>
-  <a href="README.md">English</a> · <b>Español</b>
+  <a href="README.md">English</a> · <b>Español</b> · <a href="https://glyphcraft.vercel.app">Cómo la hicimos</a>
 </p>
 
 ![Pantalla de dibujo de GlyphCraft con la letra «a» en edición, sus puntos y manejadores Bézier, y abajo una línea de texto de prueba](docs/editor-es.png)
