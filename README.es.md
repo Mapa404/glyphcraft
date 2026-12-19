@@ -103,8 +103,8 @@ Las pruebas se corren con `cargo test`.
 
 GlyphCraft es un proyecto de [Mapa Bianchi](https://mapabianchi.online), que definió el producto, sus funciones y la identidad. El código lo escribió Claude Code a través de [Craft Anything](https://github.com/storytold/craft-anything).
 
-Tomó como referencia [BirdFont](https://birdfont.org), de Johan Mattsson. Para construirlo se analizó la versión gratuita de BirdFont 6.15.1, y de ahí salen varios atajos y algunas medidas y valores por defecto, señalados en los comentarios del código. La paleta y los íconos son propios. GlyphCraft no está afiliado a BirdFont ni cuenta con su aval.
+Toma como referencia [BirdFont](https://birdfont.org), de Johan Mattsson: se analizó la versión gratuita de BirdFont 6.15.1, y de ahí salen varios atajos y algunas medidas por defecto. El código está escrito desde cero y no incluye código de BirdFont. La paleta y los íconos son propios. GlyphCraft no está afiliado a BirdFont ni cuenta con su aval.
 
 ## Licencia
 
-[GPL-3.0 o posterior](LICENSE), la misma familia de licencia que usa el código abierto de BirdFont.
+[MIT](LICENSE).
