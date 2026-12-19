@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GlyphCraft · Editor de tipografías para macOS</title>
+<meta name="description" content="GlyphCraft es un editor de tipografías para macOS, de código abierto. Cómo lo diseñó Mapa Bianchi y lo construyó con Claude Code.">
+<meta property="og:title" content="GlyphCraft · Editor de tipografías para macOS">
+<meta property="og:description" content="Del dibujo de cada letra a la fuente exportada. Código abierto, en español e inglés.">
+<meta property="og:image" content="img/editor-es.webp">
+<link rel="icon" href="img/favicon.png">
+<link rel="preload" href="fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Fraunces";src:url(fonts/fraunces-latin-full-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{
+  --swan:#FF9EB5;      /* el rosa del ícono */
+  --raspberry:#A8244A; /* acento legible sobre blanco */
+  --ink:#141012;
+  --paper:#FFFFFF;
+  --blush:#FDF2F4;
+  --guide:#E2BCC6;
+  --muted:#5E4A50;
+  --display:"Fraunces", Georgia, serif;
+  --sans:"IBM Plex Sans", system-ui, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, monospace;
+  --measure:62ch;
+  --gutter:clamp(20px,5vw,72px);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1.0625rem/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:var(--raspberry);text-underline-offset:.18em}
+a:hover{color:var(--ink)}
+:focus-visible{outline:3px solid var(--raspberry);outline-offset:3px;border-radius:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 var(--gutter)}
+.skip{position:absolute;left:-999px}
+.skip:focus{left:12px;top:12px;background:var(--ink);color:#fff;padding:8px 12px;z-index:10}
+
+/* ---------- cabecera ---------- */
+header.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--guide)}
+header.top .wrap{display:flex;align-items:center;gap:28px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:600 1.05rem var(--sans)}
+.brand img{width:32px;height:32px;border-radius:8px}
+nav.main{display:flex;gap:22px;margin-left:auto}
+nav.main a{color:var(--muted);text-decoration:none;font-size:.95rem}
+nav.main a:hover{color:var(--ink)}
+.lang{display:flex;border:1px solid var(--ink);border-radius:999px;overflow:hidden}
+.lang button{border:0;background:none;font:500 .85rem var(--sans);padding:6px 12px;cursor:pointer;color:var(--ink)}
+.lang button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.gh{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;text-decoration:none;padding:9px 16px;border-radius:999px;font:500 .92rem var(--sans)}
+.gh:hover{background:var(--raspberry);color:#fff}
+@media (max-width:760px){nav.main{display:none}.lang{margin-left:auto}}
+
+/* ---------- portada: el lienzo ---------- */
+.hero{padding:clamp(32px,6vw,72px) 0 0}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,64px);align-items:center}
+.hero h1{font:300 clamp(3.4rem,7.2vw,6.6rem)/.92 var(--display);font-variation-settings:"opsz" 144;letter-spacing:-.03em;margin:0 0 .25em;transition:font-weight .2s}
+.hero .lede{font:400 clamp(1.15rem,1.8vw,1.4rem)/1.5 var(--sans);max-width:30ch;margin:0 0 28px;color:var(--ink)}
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:999px;font:500 1rem var(--sans);text-decoration:none;border:1.5px solid var(--ink)}
+.btn.primary{background:var(--swan);border-color:var(--raspberry);color:var(--ink)}
+.btn.primary:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.plain{color:var(--ink)}
+.btn.plain:hover{background:var(--ink);color:#fff}
+.meta{margin:22px 0 0;color:var(--muted);font-size:.92rem}
+
+.canvas{position:relative;border:1px solid var(--guide);border-radius:4px;background:
+  linear-gradient(var(--paper),var(--paper)) padding-box;touch-action:none}
+.canvas svg{display:block;width:100%;height:auto;user-select:none}
+.canvas .guide{stroke:var(--guide);stroke-width:1.5}
+.canvas .guide.dash{stroke-dasharray:6 5}
+.canvas .glabel{font:400 13px var(--sans);fill:var(--muted)}
+.canvas .body{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
+.canvas .skeleton{fill:none;stroke:var(--raspberry);stroke-width:1.5;stroke-dasharray:3 4;opacity:.8}
+.canvas .handle-line{stroke:var(--muted);stroke-width:1.2}
+.canvas .handle{fill:var(--paper);stroke:var(--muted);stroke-width:1.5;cursor:grab}
+.canvas .node{fill:var(--swan);stroke:var(--raspberry);stroke-width:2;cursor:grab}
+.canvas .handle:hover,.canvas .node:hover,.canvas .grab{fill:var(--raspberry)}
+.canvas .handle:focus,.canvas .node:focus{outline:none;stroke:var(--ink);stroke-width:3}
+.canvas-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--guide);font-size:.88rem;color:var(--muted)}
+.canvas-bar output{font:400 .85rem var(--mono);color:var(--ink);white-space:nowrap}
+.canvas-bar button{font:500 .85rem var(--sans);background:none;border:1px solid var(--muted);border-radius:999px;padding:4px 12px;cursor:pointer;color:var(--ink)}
+.canvas-bar button:hover{border-color:var(--ink)}
+@media (max-width:900px){.hero .wrap{grid-template-columns:1fr}}
+
+/* ---------- secciones ---------- */
+section{padding:clamp(72px,10vw,140px) 0 0}
+h2{font:350 clamp(2.2rem,4.6vw,3.8rem)/1.02 var(--display);font-variation-settings:"opsz" 120;letter-spacing:-.02em;margin:0 0 .4em;max-width:18ch}
+h3{font:600 1.1rem/1.35 var(--sans);margin:0 0 .4em}
+p{max-width:var(--measure)}
+.intro{font-size:1.15rem;color:var(--ink);margin:0 0 36px}
+.split{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(24px,5vw,80px);align-items:start}
+@media (max-width:900px){.split{grid-template-columns:1fr}}
+
+/* la app */
+.tabs{display:flex;gap:6px;margin:0 0 16px}
+.tabs button{font:500 .95rem var(--sans);border:1.5px solid var(--ink);background:none;border-radius:999px;padding:7px 16px;cursor:pointer;color:var(--ink)}
+.tabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+.shot{border:1px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--ink);box-shadow:14px 14px 0 var(--swan)}
+.shot figcaption{color:#fff;font-size:.88rem;padding:10px 16px;background:var(--ink)}
+
+/* interpolación */
+.interp{border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:36px 0;margin-top:8px}
+.specimen{font:400 clamp(5rem,17vw,15rem)/.95 var(--display);font-variation-settings:"opsz" 144;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;margin:0}
+.masters{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;margin-top:22px}
+.masters span{font:500 .95rem var(--sans)}
+.masters output{font:400 .95rem var(--mono);min-width:7ch;text-align:right}
+input[type=range]{width:100%;accent-color:var(--raspberry);height:28px}
+.note{color:var(--muted);font-size:.9rem}
+
+/* kerning */
+.kern{display:flex;flex-direction:column;gap:22px}
+.kern-word{font:500 clamp(3.4rem,10vw,8.6rem)/1 var(--display);font-variation-settings:"opsz" 144;letter-spacing:0;display:flex;margin:0}
+.kern-word span{position:relative;transition:margin .5s cubic-bezier(.2,.8,.2,1)}
+.kern-word span::after{content:"";position:absolute;left:0;right:0;top:4%;bottom:6%;border-left:1.5px solid var(--guide);border-right:1.5px solid var(--guide);opacity:0;transition:opacity .3s}
+.kern-word.show-boxes span::after{opacity:1}
+.kern-word.on span[data-k]{margin-left:var(--k)}
+.kern-controls{display:flex;flex-wrap:wrap;gap:10px}
+.toggle{font:500 .95rem var(--sans);border:1.5px solid var(--ink);background:none;border-radius:999px;padding:8px 18px;cursor:pointer;color:var(--ink)}
+.toggle[aria-pressed="true"]{background:var(--swan);border-color:var(--raspberry)}
+
+/* proceso */
+.steps{list-style:none;margin:0;padding:0;counter-reset:s;border-top:1px solid var(--ink)}
+.steps li{display:grid;grid-template-columns:3.5rem minmax(0,1fr) minmax(0,2fr);gap:clamp(12px,3vw,40px);padding:28px 0;border-bottom:1px solid var(--guide);counter-increment:s}
+.steps li::before{content:counter(s);font:300 2.6rem/1 var(--display);color:var(--raspberry)}
+.steps .when{color:var(--muted);font-size:.92rem;display:block;margin-top:4px}
+.steps p{margin:0}
+@media (max-width:760px){.steps li{grid-template-columns:3rem 1fr}.steps li>p{grid-column:2}}
+
+/* quién */
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,4vw,48px);border-top:1px solid var(--ink);padding-top:28px}
+.who p{margin:0;color:var(--muted)}
+.who h3{font:400 1.7rem/1.1 var(--display);font-variation-settings:"opsz" 72;margin-bottom:.5em}
+@media (max-width:760px){.who{grid-template-columns:1fr}}
+
+/* ficha */
+.spec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border-top:1px solid var(--ink);border-left:1px solid var(--guide)}
+.spec div{padding:18px 20px 22px;border-right:1px solid var(--guide);border-bottom:1px solid var(--guide)}
+.spec dt{color:var(--muted);font-size:.88rem}
+.spec dd{margin:6px 0 0;font:400 1.6rem/1.15 var(--display);font-variation-settings:"opsz" 48}
+@media (max-width:900px){.spec{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* cierre */
+.closing{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;padding:48px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.closing h2{margin:0}
+footer{padding:36px 0 48px;color:var(--muted);font-size:.92rem}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between}
+footer p{margin:0;max-width:70ch}
+
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido" data-i18n="skip">Ir al contenido</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="img/icon.webp" alt="" width="32" height="32">GlyphCraft</a>
+    <nav class="main" aria-label="Secciones">
+      <a href="#app" data-i18n="navApp">La app</a>
+      <a href="#proceso" data-i18n="navProcess">Cómo la hicimos</a>
+      <a href="#ficha" data-i18n="navSpec">Ficha técnica</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Idioma / Language">
+      <button type="button" data-lang="es" aria-pressed="true" lang="es">ES</button>
+      <button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button>
+    </div>
+    <a class="gh" href="https://github.com/Mapa404/glyphcraft">GitHub</a>
+  </div>
+</header>
+
+<main id="contenido">
+  <section class="hero" aria-labelledby="titulo">
+    <div class="wrap">
+      <div>
+        <h1 id="titulo">GlyphCraft</h1>
+        <p class="lede" data-i18n="lede">Un editor de tipografías para macOS. Dibujás cada letra, la probás en texto real y exportás la fuente lista para usar.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/Mapa404/glyphcraft" data-i18n="ctaCode">Ver el código</a>
+          <a class="btn plain" href="#proceso" data-i18n="ctaProcess">Cómo la hicimos</a>
+        </div>
+        <p class="meta" data-i18n="meta">Código abierto con licencia GPL-3.0. En español e inglés.</p>
+      </div>
+
+      <figure class="canvas" style="margin:0">
+        <svg id="bez" viewBox="0 0 600 640" role="img" aria-labelledby="bezTitle bezDesc">
+          <title id="bezTitle">Curva Bézier en forma de S</title>
+          <desc id="bezDesc">La S del cuello del cisne del ícono, dibujada con puntos y manejadores que se pueden mover.</desc>
+          <g id="guides"></g>
+          <path id="bodyPath" class="body" d=""/>
+          <path id="skel" class="skeleton" d=""/>
+          <g id="handles"></g>
+        </svg>
+        <figcaption class="canvas-bar">
+          <span data-i18n="drag">Arrastrá los puntos o movelos con las flechas.</span>
+          <output id="coords" aria-live="polite">x 0 · y 0</output>
+          <button type="button" id="reset" data-i18n="reset">Restablecer</button>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="app" aria-labelledby="appTitle">
+    <div class="wrap">
+      <div class="split">
+        <div>
+          <h2 id="appTitle" data-i18n="appTitle">Todo el proceso en una sola app</h2>
+          <p class="intro" data-i18n="appIntro">Dibujo con curvas Bézier, vista general con el progreso de cada letra, componentes que se actualizan solos, espaciado, kerning con grupos, funciones OpenType y exportación a OTF, TTF, WOFF y fuente variable.</p>
+          <p class="note" data-i18n="appNote">Avisa antes de perder cambios, guarda solo cada minuto y recupera el trabajo si la app se cierra mal.</p>
+        </div>
+        <div>
+          <div class="tabs" role="tablist" aria-label="Pantallas">
+            <button type="button" role="tab" id="t-edit" aria-controls="p-shot" aria-selected="true" data-shot="editor" data-i18n="tabEdit">Dibujo</button>
+            <button type="button" role="tab" id="t-grid" aria-controls="p-shot" aria-selected="false" data-shot="overview" tabindex="-1" data-i18n="tabGrid">Vista general</button>
+          </div>
+          <figure class="shot" id="p-shot" role="tabpanel" aria-labelledby="t-edit" style="margin:0">
+            <img id="shotImg" src="img/editor-es.webp" width="1360" height="860" loading="lazy" alt="">
+            <figcaption id="shotCap"></figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="interpTitle">
+    <div class="wrap">
+      <h2 id="interpTitle" data-i18n="interpTitle">Dos dibujos, todos los pesos</h2>
+      <p class="intro" data-i18n="interpIntro">Dibujás un máster Light y uno Bold con los mismos puntos. GlyphCraft calcula cada peso intermedio y los exporta como fuente variable.</p>
+      <div class="interp">
+        <p class="specimen" id="specimen" aria-hidden="true" data-i18n="specimen">Glifos</p>
+        <div class="masters">
+          <span>Light</span>
+          <input type="range" id="weight" min="100" max="900" step="1" value="300" aria-labelledby="weightLabel">
+          <span>Bold</span>
+        </div>
+        <p class="note"><span id="weightLabel" data-i18n="weightLabel">Peso</span>: <output id="weightOut" for="weight">300</output></p>
+      </div>
+      <p class="note" data-i18n="interpNote">Para la demo, esta página usa Fraunces, una fuente variable libre.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="kernTitle">
+    <div class="wrap split">
+      <div>
+        <h2 id="kernTitle" data-i18n="kernTitle">El aire entre las letras</h2>
+        <p class="intro" data-i18n="kernIntro">Algunos pares quedan separados aunque cada letra esté bien espaciada. El kerning los ajusta, y con los grupos, lo que definís para la «A» vale también para la «Á».</p>
+      </div>
+      <div class="kern">
+        <p class="kern-word" id="kernWord" aria-label="AVATAR"><span>A</span><span data-k style="--k:-.11em">V</span><span data-k style="--k:-.1em">A</span><span data-k style="--k:-.08em">T</span><span data-k style="--k:-.08em">A</span><span>R</span></p>
+        <div class="kern-controls">
+          <button type="button" class="toggle" id="kernBtn" aria-pressed="false" data-i18n="kernBtn">Aplicar kerning</button>
+          <button type="button" class="toggle" id="boxBtn" aria-pressed="false" data-i18n="boxBtn">Mostrar márgenes</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="proceso" aria-labelledby="procTitle">
+    <div class="wrap">
+      <h2 id="procTitle" data-i18n="procTitle">Cómo la hicimos</h2>
+      <p class="intro" data-i18n="procIntro">En cuatro días, a partir de una idea y un ícono. Mapa Bianchi definió el producto y revisó cada etapa; el código lo escribió Claude Code dentro de Craft Anything.</p>
+      <ol class="steps">
+        <li><h3><span data-i18n="s1t">La idea</span><span class="when" data-i18n="d16">16 de diciembre</span></h3><p data-i18n="s1">Un editor de tipografías en la línea de Glyphs. Como referencia, Craft Anything analizó la versión gratuita de BirdFont 6.15.1, y de ahí salieron algunos atajos y medidas por defecto.</p></li>
+        <li><h3><span data-i18n="s2t">Primera versión</span><span class="when" data-i18n="d16">16 de diciembre</span></h3><p data-i18n="s2">Rust con egui para la interfaz: dibujo, vista general, másteres, filtros, funciones OpenType y exportación.</p></li>
+        <li><h3><span data-i18n="s3t">Destrabar el constructor</span><span class="when" data-i18n="d17">17 de diciembre</span></h3><p data-i18n="s3">Craft Anything no encontraba Claude Code: confundía su versión nueva con la app de escritorio. Leyendo el código de Craft Anything dimos con la causa y lo resolvimos con un archivo de tres líneas.</p></li>
+        <li><h3><span data-i18n="s4t">Nombre, ícono y una revisión</span><span class="when" data-i18n="d17">17 de diciembre</span></h3><p data-i18n="s4">Pasó a llamarse GlyphCraft, con un cisne de cuello en S. Una revisión independiente encontró una tabla mal escrita en los TTF exportados, y se corrigió.</p></li>
+        <li><h3><span data-i18n="s5t">Cinco etapas</span><span class="when" data-i18n="d17">17 de diciembre</span></h3><p data-i18n="s5">No perder trabajo, exportación compatible con kerning en GPOS y formas unidas, copiar y pegar contornos, grupos de kerning, paleta propia con contraste verificado y app de Mac con doble clic.</p></li>
+        <li><h3><span data-i18n="s6t">Dos idiomas</span><span class="when" data-i18n="d19">19 de diciembre</span></h3><p data-i18n="s6">Toda la interfaz en español e inglés, con los términos que usan los tipógrafos. Sigue el idioma de la Mac y se cambia al instante.</p></li>
+        <li><h3><span data-i18n="s7t">Código abierto</span><span class="when" data-i18n="d19">19 de diciembre</span></h3><p data-i18n="s7">Publicado en GitHub con licencia GPL-3.0, la misma familia que usa BirdFont, y con su crédito.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section aria-labelledby="whoTitle">
+    <div class="wrap">
+      <h2 id="whoTitle" data-i18n="whoTitle">Quién hizo qué</h2>
+      <div class="who">
+        <div><h3>Mapa Bianchi</h3><p data-i18n="w1">Producto, funciones, identidad y dirección. Decidió qué entraba en cada etapa y revisó los resultados.</p></div>
+        <div><h3>Claude Code</h3><p data-i18n="w2">Escribió el código dentro de Craft Anything, con pruebas automáticas en cada etapa.</p></div>
+        <div><h3>Claude</h3><p data-i18n="w3">Revisó el código por separado, validó las fuentes exportadas, redactó los pedidos y la documentación, y publicó el repositorio.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ficha" aria-labelledby="specTitle">
+    <div class="wrap">
+      <h2 id="specTitle" data-i18n="specTitle">Ficha técnica</h2>
+      <dl class="spec">
+        <div><dt data-i18n="k1">Lenguaje</dt><dd>Rust</dd></div>
+        <div><dt data-i18n="k2">Interfaz</dt><dd>egui</dd></div>
+        <div><dt data-i18n="k3">Líneas de código</dt><dd>10.246</dd></div>
+        <div><dt data-i18n="k4">Pruebas automáticas</dt><dd>43</dd></div>
+        <div><dt data-i18n="k5">Exporta</dt><dd>OTF, TTF, WOFF</dd></div>
+        <div><dt data-i18n="k6">Fuente variable</dt><dd data-i18n="v6">Eje de peso</dd></div>
+        <div><dt data-i18n="k7">Idiomas</dt><dd data-i18n="v7">Español, inglés</dd></div>
+        <div><dt data-i18n="k8">Licencia</dt><dd>GPL-3.0</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section aria-labelledby="endTitle">
+    <div class="wrap">
+      <div class="closing">
+        <h2 id="endTitle" data-i18n="endTitle">Probala en tu Mac</h2>
+        <a class="btn primary" href="https://github.com/Mapa404/glyphcraft#readme" data-i18n="endCta">Ver instrucciones en GitHub</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p data-i18n="credits">GlyphCraft toma como referencia BirdFont, de Johan Mattsson, y no está afiliado a ese proyecto.</p>
+    <p><span data-i18n="designed">Diseñado por</span> <a href="https://mapabianchi.online">Mapa Bianchi</a></p>
+  </div>
+</footer>
+
+<script>
+/* ---------- textos ---------- */
+const T={
+ es:{skip:"Ir al contenido",navApp:"La app",navProcess:"Cómo la hicimos",navSpec:"Ficha técnica",
+  lede:"Un editor de tipografías para macOS. Dibujás cada letra, la probás en texto real y exportás la fuente lista para usar.",
+  ctaCode:"Ver el código",ctaProcess:"Cómo la hicimos",meta:"Código abierto con licencia GPL-3.0. En español e inglés.",
+  drag:"Arrastrá los puntos o movelos con las flechas.",reset:"Restablecer",
+  appTitle:"Todo el proceso en una sola app",
+  appIntro:"Dibujo con curvas Bézier, vista general con el progreso de cada letra, componentes que se actualizan solos, espaciado, kerning con grupos, funciones OpenType y exportación a OTF, TTF, WOFF y fuente variable.",
+  appNote:"Avisa antes de perder cambios, guarda solo cada minuto y recupera el trabajo si la app se cierra mal.",
+  tabEdit:"Dibujo",tabGrid:"Vista general",
+  capEdit:"La «a» en edición, con sus puntos, manejadores y una línea de texto de prueba.",
+  capGrid:"Vista general: cada carácter de la fuente y los que faltan dibujar.",
+  interpTitle:"Dos dibujos, todos los pesos",
+  interpIntro:"Dibujás un máster Light y uno Bold con los mismos puntos. GlyphCraft calcula cada peso intermedio y los exporta como fuente variable.",
+  specimen:"Glifos",weightLabel:"Peso",interpNote:"Para la demo, esta página usa Fraunces, una fuente variable libre.",
+  kernTitle:"El aire entre las letras",
+  kernIntro:"Algunos pares quedan separados aunque cada letra esté bien espaciada. El kerning los ajusta, y con los grupos, lo que definís para la «A» vale también para la «Á».",
+  kernBtn:"Aplicar kerning",boxBtn:"Mostrar márgenes",
+  procTitle:"Cómo la hicimos",
+  procIntro:"En cuatro días, a partir de una idea y un ícono. Mapa Bianchi definió el producto y revisó cada etapa; el código lo escribió Claude Code dentro de Craft Anything.",
+  d16:"16 de diciembre",d17:"17 de diciembre",d19:"19 de diciembre",
+  s1t:"La idea",s1:"Un editor de tipografías en la línea de Glyphs. Como referencia, Craft Anything analizó la versión gratuita de BirdFont 6.15.1, y de ahí salieron algunos atajos y medidas por defecto.",
+  s2t:"Primera versión",s2:"Rust con egui para la interfaz: dibujo, vista general, másteres, filtros, funciones OpenType y exportación.",
+  s3t:"Destrabar el constructor",s3:"Craft Anything no encontraba Claude Code: confundía su versión nueva con la app de escritorio. Leyendo el código de Craft Anything dimos con la causa y lo resolvimos con un archivo de tres líneas.",
+  s4t:"Nombre, ícono y una revisión",s4:"Pasó a llamarse GlyphCraft, con un cisne de cuello en S. Una revisión independiente encontró una tabla mal escrita en los TTF exportados, y se corrigió.",
+  s5t:"Cinco etapas",s5:"No perder trabajo, exportación compatible con kerning en GPOS y formas unidas, copiar y pegar contornos, grupos de kerning, paleta propia con contraste verificado y app de Mac con doble clic.",
+  s6t:"Dos idiomas",s6:"Toda la interfaz en español e inglés, con los términos que usan los tipógrafos. Sigue el idioma de la Mac y se cambia al instante.",
+  s7t:"Código abierto",s7:"Publicado en GitHub con licencia GPL-3.0, la misma familia que usa BirdFont, y con su crédito.",
+  whoTitle:"Quién hizo qué",
+  w1:"Producto, funciones, identidad y dirección. Decidió qué entraba en cada etapa y revisó los resultados.",
+  w2:"Escribió el código dentro de Craft Anything, con pruebas automáticas en cada etapa.",
+  w3:"Revisó el código por separado, validó las fuentes exportadas, redactó los pedidos y la documentación, y publicó el repositorio.",
+  specTitle:"Ficha técnica",k1:"Lenguaje",k2:"Interfaz",k3:"Líneas de código",k4:"Pruebas automáticas",k5:"Exporta",k6:"Fuente variable",v6:"Eje de peso",k7:"Idiomas",v7:"Español, inglés",k8:"Licencia",
+  endTitle:"Probala en tu Mac",endCta:"Ver instrucciones en GitHub",
+  credits:"GlyphCraft toma como referencia BirdFont, de Johan Mattsson, y no está afiliado a ese proyecto.",designed:"Diseñado por",
+  bezTitle:"Curva Bézier en forma de S",bezDesc:"La S del cuello del cisne del ícono, dibujada con puntos y manejadores que se pueden mover.",
+  node:"Punto",handle:"Manejador",
+  guides:["límite superior","mayúsculas","altura x","línea base","descendentes"],
+  docTitle:"GlyphCraft · Editor de tipografías para macOS",kernLabel:"AVATAR"},
+ en:{skip:"Skip to content",navApp:"The app",navProcess:"How we made it",navSpec:"Spec sheet",
+  lede:"A font editor for macOS. Draw each glyph, test it in real text and export a font ready to use.",
+  ctaCode:"View the code",ctaProcess:"How we made it",meta:"Open source under GPL-3.0. In English and Spanish.",
+  drag:"Drag the points, or move them with the arrow keys.",reset:"Reset",
+  appTitle:"The whole process in one app",
+  appIntro:"Bézier drawing, an overview with each glyph's progress, components that update themselves, spacing, group kerning, OpenType features, and export to OTF, TTF, WOFF and variable fonts.",
+  appNote:"It warns before you lose changes, autosaves every minute and recovers your work if the app quits unexpectedly.",
+  tabEdit:"Drawing",tabGrid:"Overview",
+  capEdit:"The glyph “a” being edited, with its points, handles and a line of test text.",
+  capGrid:"Overview: every character in the font, and the ones still to draw.",
+  interpTitle:"Two drawings, every weight",
+  interpIntro:"Draw a Light master and a Bold master with the same points. GlyphCraft works out every weight in between and exports them as a variable font.",
+  specimen:"Glyphs",weightLabel:"Weight",interpNote:"For this demo, the page uses Fraunces, a free variable font.",
+  kernTitle:"The space between letters",
+  kernIntro:"Some pairs look loose even when each glyph is well spaced. Kerning fixes them, and with groups, what you set for “A” also applies to “Á”.",
+  kernBtn:"Apply kerning",boxBtn:"Show sidebearings",
+  procTitle:"How we made it",
+  procIntro:"In four days, from an idea and an icon. Mapa Bianchi defined the product and reviewed every stage; the code was written by Claude Code inside Craft Anything.",
+  d16:"December 16",d17:"December 17",d19:"December 19",
+  s1t:"The idea",s1:"A font editor in the spirit of Glyphs. As a reference, Craft Anything analyzed the free version of BirdFont 6.15.1, which is where some shortcuts and default measurements came from.",
+  s2t:"First version",s2:"Rust, with egui for the interface: drawing, overview, masters, filters, OpenType features and export.",
+  s3t:"Unblocking the builder",s3:"Craft Anything couldn't find Claude Code: it mistook the new version for the desktop app. Reading Craft Anything's code, we found the cause and fixed it with a three-line file.",
+  s4t:"A name, an icon and a review",s4:"It became GlyphCraft, with a swan whose neck forms an S. An independent review found a malformed table in exported TTFs, and it was fixed.",
+  s5t:"Five stages",s5:"Never losing work, compatible export with GPOS kerning and merged shapes, copying and pasting outlines, kerning groups, its own palette with checked contrast, and a Mac app that opens with a double-click.",
+  s6t:"Two languages",s6:"The whole interface in English and Spanish, using type designers' vocabulary. It follows the Mac's language and switches instantly.",
+  s7t:"Open source",s7:"Published on GitHub under GPL-3.0, the same license family BirdFont uses, with credit to it.",
+  whoTitle:"Who did what",
+  w1:"Product, features, identity and direction. Decided what went into each stage and reviewed the results.",
+  w2:"Wrote the code inside Craft Anything, with automated tests at every stage.",
+  w3:"Reviewed the code separately, validated the exported fonts, wrote the requests and documentation, and published the repository.",
+  specTitle:"Spec sheet",k1:"Language",k2:"Interface",k3:"Lines of code",k4:"Automated tests",k5:"Exports",k6:"Variable font",v6:"Weight axis",k7:"Languages",v7:"English, Spanish",k8:"License",
+  endTitle:"Try it on your Mac",endCta:"See instructions on GitHub",
+  credits:"GlyphCraft is based on BirdFont, by Johan Mattsson, and isn't affiliated with that project.",designed:"Designed by",
+  bezTitle:"S-shaped Bézier curve",bezDesc:"The S of the swan's neck from the icon, drawn with points and handles you can move.",
+  node:"Point",handle:"Handle",
+  guides:["top limit","cap height","x-height","baseline","descender"],
+  docTitle:"GlyphCraft · Font editor for macOS",kernLabel:"AVATAR"}
+};
+let lang="es";
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function setLang(l){
+  lang=l;document.documentElement.lang=l;document.title=T[l].docTitle;
+  document.querySelectorAll("[data-i18n]").forEach(e=>{const v=T[l][e.dataset.i18n];if(v!==undefined)e.textContent=v});
+  document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===l));
+  document.getElementById("bezTitle").textContent=T[l].bezTitle;
+  document.getElementById("bezDesc").textContent=T[l].bezDesc;
+  drawGuides();labelHandles();showShot(currentShot);
+  try{localStorage.setItem("gc-lang",l)}catch(e){}
+}
+document.querySelectorAll(".lang button").forEach(b=>b.addEventListener("click",()=>setLang(b.dataset.lang)));
+
+/* ---------- lienzo Bézier ---------- */
+const svg=document.getElementById("bez"),NS="http://www.w3.org/2000/svg";
+// métricas como en la app: en el espacio del SVG (y hacia abajo)
+const G=[90,150,250,520,600]; // límite superior, mayúsculas, altura x, línea base, descendentes
+const START=[
+  {p:[430,170],o:[330,95]},
+  {i:[150,140],p:[205,300],o:[255,445]},
+  {i:[470,360],p:[440,470],o:[410,580]},
+  {i:[190,575],p:[150,490]}
+];
+let pts=JSON.parse(JSON.stringify(START));
+function d(){let s=`M${pts[0].p}`;for(let k=1;k<pts.length;k++)s+=` C${pts[k-1].o} ${pts[k].i} ${pts[k].p}`;return s}
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const a in attrs)e.setAttribute(a,attrs[a]);parent.appendChild(e);return e}
+function drawGuides(){
+  const g=document.getElementById("guides");g.innerHTML="";
+  G.forEach((y,i)=>{el("line",{x1:0,x2:600,y1:y,y2:y,class:"guide"+(i===0||i===4?" dash":"")},g);
+    const t=el("text",{x:12,y:y-7,class:"glabel"},g);t.textContent=T[lang].guides[i]});
+}
+const bodyPath=document.getElementById("bodyPath"),skel=document.getElementById("skel"),hg=document.getElementById("handles");
+let handles=[];
+function build(){
+  hg.innerHTML="";handles=[];
+  pts.forEach((pt,k)=>{
+    ["i","o"].forEach(key=>{if(pt[key]){el("line",{class:"handle-line","data-l":k+key},hg)}});
+  });
+  pts.forEach((pt,k)=>{
+    ["i","o"].forEach(key=>{if(pt[key])handles.push(mk(k,key,"handle",6.5))});
+    handles.push(mk(k,"p","node",9));
+  });
+  labelHandles();
+}
+function mk(k,key,cls,r){
+  const c=key==="p"?el("rect",{class:cls,width:r*2,height:r*2,rx:2,tabindex:0,role:"slider"},hg):el("circle",{class:cls,r,tabindex:0,role:"slider"},hg);
+  c.dataset.k=k;c.dataset.key=key;c.dataset.r=r;return c;
+}
+function labelHandles(){handles.forEach(h=>{const n=+h.dataset.k+1;h.setAttribute("aria-label",(h.dataset.key==="p"?T[lang].node:T[lang].handle)+" "+n);const v=pts[h.dataset.k][h.dataset.key];h.setAttribute("aria-valuetext",`x ${Math.round(v[0])}, y ${Math.round(v[1])}`)})}
+function render(){
+  const D=d();bodyPath.setAttribute("d",D);skel.setAttribute("d",D);
+  hg.querySelectorAll(".handle-line").forEach(l=>{const k=+l.dataset.l[0],key=l.dataset.l[1];const a=pts[k].p,b=pts[k][key];l.setAttribute("x1",a[0]);l.setAttribute("y1",a[1]);l.setAttribute("x2",b[0]);l.setAttribute("y2",b[1])});
+  handles.forEach(h=>{const v=pts[h.dataset.k][h.dataset.key],r=+h.dataset.r;
+    if(h.tagName==="rect"){h.setAttribute("x",v[0]-r);h.setAttribute("y",v[1]-r)}else{h.setAttribute("cx",v[0]);h.setAttribute("cy",v[1])}});
+}
+// mover un punto arrastra sus manejadores, como en el editor
+function move(k,key,x,y){
+  x=Math.max(10,Math.min(590,x));y=Math.max(10,Math.min(630,y));
+  const v=pts[k][key],dx=x-v[0],dy=y-v[1];
+  if(key==="p"){["i","o"].forEach(q=>{if(pts[k][q]){pts[k][q][0]+=dx;pts[k][q][1]+=dy}})}
+  else{ // punto suave: el manejador opuesto queda alineado
+    const other=key==="i"?"o":"i",p=pts[k].p;
+    if(pts[k][other]){const len=Math.hypot(pts[k][other][0]-p[0],pts[k][other][1]-p[1]);const a=Math.atan2(y-p[1],x-p[0])+Math.PI;pts[k][other]=[p[0]+Math.cos(a)*len,p[1]+Math.sin(a)*len]}
+  }
+  v[0]=x;v[1]=y;render();
+  document.getElementById("coords").textContent=`x ${Math.round(x)} · y ${Math.round(640-y)}`;
+}
+function toSvg(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())}
+let drag=null;
+svg.addEventListener("pointerdown",e=>{const h=e.target.closest("[data-key]");if(!h)return;drag=h;h.classList.add("grab");svg.setPointerCapture(e.pointerId);stopIntro()});
+svg.addEventListener("pointermove",e=>{if(!drag)return;const p=toSvg(e);move(+drag.dataset.k,drag.dataset.key,p.x,p.y)});
+svg.addEventListener("pointerup",()=>{if(drag){drag.classList.remove("grab");labelHandles();drag=null}});
+svg.addEventListener("keydown",e=>{const h=e.target.closest("[data-key]");if(!h)return;const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!m)return;e.preventDefault();stopIntro();const s=e.shiftKey?10:2;const v=pts[h.dataset.k][h.dataset.key];move(+h.dataset.k,h.dataset.key,v[0]+m[0]*s,v[1]+m[1]*s);labelHandles()});
+document.getElementById("reset").addEventListener("click",()=>{pts=JSON.parse(JSON.stringify(START));render();labelHandles();document.getElementById("coords").textContent="x 0 · y 0"});
+
+/* el trazo se dibuja solo y después respira entre Light y Bold */
+let introTimer=null,breathing=true;
+function stopIntro(){breathing=false}
+function intro(){
+  const len=bodyPath.getTotalLength();
+  if(reduce){bodyPath.style.strokeWidth=46;return}
+  bodyPath.style.strokeDasharray=len;bodyPath.style.strokeDashoffset=len;bodyPath.style.strokeWidth=14;
+  hg.style.opacity=0;
+  const t0=performance.now();
+  function step(t){
+    const k=Math.min(1,(t-t0)/1800),e=1-Math.pow(1-k,3);
+    bodyPath.style.strokeDashoffset=len*(1-e);
+    if(k<1)requestAnimationFrame(step);
+    else{bodyPath.style.strokeDasharray="";hg.style.transition="opacity .6s";hg.style.opacity=1;breathe(performance.now())}
+  }
+  requestAnimationFrame(step);
+}
+function breathe(t0){
+  function f(t){
+    if(!breathing){return}
+    const w=14+(46-14)*(0.5-0.5*Math.cos((t-t0)/1400));
+    bodyPath.style.strokeWidth=w;
+    if((t-t0)<1400*Math.PI*2*1.5)requestAnimationFrame(f);else{bodyPath.style.strokeWidth=46}
+  }
+  requestAnimationFrame(f);
+}
+
+/* ---------- capturas ---------- */
+let currentShot="editor";
+function showShot(s){
+  currentShot=s;
+  const img=document.getElementById("shotImg");img.src=`img/${s}-${lang}.webp`;
+  const cap=s==="editor"?T[lang].capEdit:T[lang].capGrid;img.alt=cap;document.getElementById("shotCap").textContent=cap;
+  document.querySelectorAll("[role=tab]").forEach(b=>{const on=b.dataset.shot===s;b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;if(on)document.getElementById("p-shot").setAttribute("aria-labelledby",b.id)});
+}
+document.querySelectorAll("[role=tab]").forEach(b=>{
+  b.addEventListener("click",()=>showShot(b.dataset.shot));
+  b.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){const o=[...document.querySelectorAll("[role=tab]")].find(x=>x!==b);o.focus();showShot(o.dataset.shot)}});
+});
+
+/* ---------- interpolación ---------- */
+const range=document.getElementById("weight"),spec=document.getElementById("specimen"),wout=document.getElementById("weightOut"),h1=document.getElementById("titulo");
+let touched=false;
+function setW(w){spec.style.fontWeight=w;wout.textContent=Math.round(w)}
+range.addEventListener("input",()=>{touched=true;setW(range.value)});
+setW(300);
+// al entrar en pantalla, el peso recorre de Light a Bold una vez
+if(!reduce&&"IntersectionObserver" in window){
+  let done=false;
+  new IntersectionObserver((en,o)=>{en.forEach(x=>{if(x.isIntersecting&&!done&&!touched){done=true;o.disconnect();
+    const t0=performance.now();(function a(t){if(touched)return;const k=Math.min(1,(t-t0)/2600);const w=300+(800-300)*(0.5-0.5*Math.cos(k*Math.PI));range.value=w;setW(w);if(k<1)requestAnimationFrame(a)})(t0)}})},{threshold:.6}).observe(spec);
+}
+
+/* ---------- kerning ---------- */
+const kw=document.getElementById("kernWord");
+document.getElementById("kernBtn").addEventListener("click",e=>{const on=e.currentTarget.getAttribute("aria-pressed")!=="true";e.currentTarget.setAttribute("aria-pressed",on);kw.classList.toggle("on",on)});
+document.getElementById("boxBtn").addEventListener("click",e=>{const on=e.currentTarget.getAttribute("aria-pressed")!=="true";e.currentTarget.setAttribute("aria-pressed",on);kw.classList.toggle("show-boxes",on)});
+
+/* ---------- arranque ---------- */
+build();render();
+let saved=null;try{saved=localStorage.getItem("gc-lang")}catch(e){}
+setLang(saved||((navigator.language||"es").toLowerCase().startsWith("es")?"es":"en"));
+document.fonts&&document.fonts.ready.then(intro);
+</script>
+</body>
+</html>
