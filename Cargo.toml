@@ -1,0 +1,41 @@
+[package]
+name = "glyphcraft"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Font editor for macOS / Editor de tipografías para macOS"
+repository = "https://github.com/Mapa404/glyphcraft"
+
+[[bin]]
+name = "glyphcraft"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "persistence"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+rfd = "0.15"
+ttf-parser = "0.25"
+flate2 = "1"
+png = "0.17"
+# Union of overlapping outlines at export (MIT or Apache-2.0).
+linesweeper = "0.5"
+kurbo = "0.13"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+winit = "0.30"
+# To make ⌘Q ask before losing unsaved work (MIT).
+objc2 = "0.5"
+objc2-app-kit = { version = "0.2", features = ["NSApplication", "NSMenu", "NSMenuItem", "NSResponder"] }
+objc2-foundation = { version = "0.2", features = ["NSArray", "NSLocale", "NSString"] }
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[dev-dependencies]
+tiny-skia = "0.11"
+# Only for tests: a HarfBuzz port that checks what a real text engine reads (MIT).
+rustybuzz = "0.20"
